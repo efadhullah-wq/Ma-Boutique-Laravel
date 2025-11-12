@@ -1,128 +1,60 @@
 <?php
 
-namespace App\Http\Controllers\Stock;
+    namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\Category;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\File;
+    use App\Http\Requests\ProfileUpdateRequest;
+    use Illuminate\Http\RedirectResponse;
+    use Illuminate\Http\Request;
+    use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Facades\Redirect;
+    use Illuminate\View\View;
 
-class ProductController extends Controller
-{
-    /**
-     * Affiche la liste des produits avec possibilité de filtrer par catégorie.
-     */
-    public function index(Request $request)
+    class ProfileController extends Controller
     {
-        // 1. Charger toutes les catégories pour le filtre
-        $categories = Category::orderBy('name')->get();
-        
-        // 2. Début de la requête pour les produits
-        $products = Product::query()
-            ->with('category');
-        
-        // 3. Application du filtre si category_id est présent
-        $selectedCategoryId = $request->input('category_id');
-        if ($selectedCategoryId) {
-            $products->where('category_id', $selectedCategoryId);
+        /**
+         * Display the user's profile form.
+         */
+        public function edit(Request $request): View
+        {
+            return view('profile.edit', [
+                'user' => $request->user(),
+            ]);
         }
 
-        // Exécuter la requête et paginer
-        $products = $products->orderBy('name')->paginate(10)->withQueryString();
-        
-        // VSuccess/ CHEMIN DE VUE CORRIGÉ
-        return view('stock.produits.index', compact('products', 'categories', 'selectedCategoryId'));
-    }
+        /**
+         * Update the user's profile information.
+         */
+        public function update(ProfileUpdateRequest $request): RedirectResponse
+        {
+            $request->user()->fill($request->validated());
 
-    /**
-     * Affiche le formulaire de création de produit.
-     */
-    public function create()
-    {
-        // VSuccess/ Charger toutes les catégories
-        $categories = Category::orderBy('name')->get(); 
-        
-        // VSuccess/ CHEMIN DE VUE CORRIGÉ
-        return view('stock.produits.create-edit', compact('categories'));
-    }
+            if ($request->user()->isDirty('email')) {
+                $request->user()->email_verified_at = null;
+            }
 
-    /**
-     * Enregistre un nouveau produit.
-     */
-    public function store(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-        ]);
+            $request->user()->save();
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-        
-        Product::create([
-            'name' => $request->name,
-            'category_id' => $request->category_id,
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-        ]);
-
-        // VSuccess/ CHEMIN DE ROUTE CORRIGÉ si besoin (maintenu à admin.products.index par convention)
-        return redirect()->route('admin.products.index')->with('success', 'Produit créé avec succès!');
-    }
-
-    /**
-     * Affiche le formulaire d'édition d'un produit.
-     */
-    public function edit(Product $product)
-    {
-        // VSuccess/ Charger toutes les catégories pour l'édition
-        $categories = Category::orderBy('name')->get(); 
-
-        // VSuccess/ CHEMIN DE VUE CORRIGÉ
-        return view('stock.produits.create-edit', compact('product', 'categories'));
-    }
-
-    /**
-     * Met à jour le produit spécifié.
-     */
-    public function update(Request $request, Product $product)
-    {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
+            return Redirect::route('profile.edit')->with('status', 'profile-updated');
         }
 
-        $product->update([
-            'name' => $request->name,
-            'category_id' => $request->category_id,
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-        ]);
+        /**
+         * Delete the user's account.
+         */
+        public function destroy(Request $request): RedirectResponse
+        {
+            $request->validate([
+                'password' => ['required', 'current_password'],
+            ]);
 
-        return redirect()->route('admin.products.index')->with('success', 'Produit mis à jour avec succès!');
-    }
+            $user = $request->user();
 
-    /**
-     * Supprime le produit spécifié.
-     */
-    public function destroy(Product $product)
-    {
-        $product->delete();
-        return redirect()->route('admin.products.index')->with('success', 'Produit supprimé avec succès!');
+            Auth::logout();
+
+            $user->delete();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return Redirect::to('/');
+        }
     }
-}

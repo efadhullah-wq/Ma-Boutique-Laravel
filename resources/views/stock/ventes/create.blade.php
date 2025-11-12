@@ -220,8 +220,8 @@
                                 onchange="updateCartQuantity(${item.id}, this.value)"
                                 class="w-16 rounded-md border-gray-300 shadow-sm text-sm p-1 text-center" />
                         </td>
-                        <td class="px-3 py-2 text-right text-sm text-gray-700">${item.price.toFixed(2).replace('.', ',')} €</td>
-                        <td class="px-3 py-2 text-right font-medium text-gray-900">${subtotal.toFixed(2).replace('.', ',')} €</td>
+                        <td class="px-3 py-2 text-right text-sm text-gray-700">${item.price.toFixed(2).replace('.', ',')} Ar</td>
+                        <td class="px-3 py-2 text-right font-medium text-gray-900">${subtotal.toFixed(2).replace('.', ',')} Ar</td>
                         <td class="px-3 py-2 text-right">
                             <button type="button" onclick="removeFromCart(${item.id})" class="text-red-600 hover:text-red-900 text-sm">
                                 Retirer
@@ -235,7 +235,7 @@
             body.innerHTML = html || '<tr id="cart-empty-row"><td colspan="5" class="px-3 py-4 text-center text-sm text-gray-500">Le panier est vide.</td></tr>';
             
             // Affichage du total
-            totalDisplay.textContent = total.toFixed(2).replace('.', ',') + ' €';
+            totalDisplay.textContent = total.toFixed(2).replace('.', ',') + ' Ar';
 
             // Mettre à jour le champ caché pour la soumission au serveur
             // Envoi uniquement des données nécessaires (ID et quantité)

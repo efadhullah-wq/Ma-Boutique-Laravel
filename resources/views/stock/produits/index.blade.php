@@ -92,7 +92,7 @@
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                            {{ number_format($product->price, 2, ',', ' ') }} €
+                                            {{ number_format($product->price, 2, ',', ' ') }} Ar
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm @if ($product->stock < 5) text-red-500 font-bold @else text-green-600 @endif">
                                             {{ $product->stock }}
